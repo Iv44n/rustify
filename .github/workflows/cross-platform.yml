@@ -1,0 +1,32 @@
+name: Cross-platform check
+
+on:
+  push:
+    branches: ["ci/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+        ref: [main, fix/wayland-close, fix/i18n-gaps, feat/animated-backdrop, feat/window-controls]
+    name: ${{ matrix.os }} / ${{ matrix.ref }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.ref == 'main' && 'Davidonchik/rustify' || github.repository }}
+          ref: ${{ matrix.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ matrix.os }}
+      - name: Build the app
+        run: cargo build --locked -p rustify
+      - name: Test
+        run: cargo test --locked -p rustify -p rust-glass
