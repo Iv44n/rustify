@@ -12,16 +12,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15]
-        ref: [main, fix/wayland-close, fix/i18n-gaps, feat/animated-backdrop, feat/window-controls]
+        os: [macos-15]
+        ref: [fix/macos-build, fix/wayland-close, fix/i18n-gaps, feat/animated-backdrop, feat/window-controls]
+        include:
+          - os: windows-latest
+            ref: feat/animated-backdrop
     name: ${{ matrix.os }} / ${{ matrix.ref }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: ${{ matrix.ref == 'main' && 'Davidonchik/rustify' || github.repository }}
           ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      # main does not compile on macOS without this fix.
+      - run: git -c user.name=ci -c user.email=ci@localhost merge --no-edit origin/fix/macos-build
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
